@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>嘉欣搵不同 · Spot the Difference</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--pink:#ec4899;--amber:#f59e0b;--ink:#27272a;--card:#fff}
+body{margin:0;font-family:system-ui,-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;color:var(--ink);min-height:100vh;background:radial-gradient(circle at 15% 0,#ffe4e6,transparent 35%),radial-gradient(circle at 90% 10%,#fef3c7,transparent 35%),linear-gradient(160deg,#fff7ed,#fdf2f8 55%,#eff6ff)}
+.wrap{max-width:1120px;margin:auto;padding:16px 14px 36px}
+header{text-align:center}h1{margin:4px;font-size:clamp(30px,6vw,46px);letter-spacing:.02em}.sub{color:#71717a;margin:4px 0 12px;font-weight:600}
+.hud{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);border:1px solid #fbcfe8;border-radius:18px;padding:10px;box-shadow:0 8px 28px rgba(190,24,93,.12)}
+.pill{background:#fff;border:1px solid #fde68a;border-radius:999px;padding:7px 12px;font-weight:800;font-size:14px}
+.progress{height:10px;background:#fce7f3;border-radius:99px;overflow:hidden;margin:12px 2px}.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--pink));transition:width .45s cubic-bezier(.2,1.4,.4,1)}
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.boards{grid-template-columns:1fr;gap:10px}.wrap{padding:10px 10px 28px}}
+.card{background:var(--card);border-radius:22px;padding:9px;box-shadow:0 14px 34px rgba(0,0,0,.10);border:2px solid rgba(255,255,255,.9)}
+.card h2{margin:3px 8px 7px;font-size:15px;display:flex;justify-content:space-between}.card h2 span{color:#a1a1aa;font-weight:600}
+svg{width:100%;height:auto;display:block;border-radius:16px;cursor:pointer;touch-action:manipulation;user-select:none}
+.msg{min-height:34px;text-align:center;font-size:clamp(17px,3vw,21px);font-weight:900;margin:14px 2px}
+.controls{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
+button{border:0;border-radius:999px;padding:12px 19px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,var(--amber),var(--pink));color:#fff;font-size:15px;box-shadow:0 6px 16px rgba(236,72,153,.28)}
+button.secondary{background:#fff;color:#3f3f46;border:1px solid #e4e4e7;box-shadow:none}button:active{transform:scale(.96)}button:disabled{opacity:.45}
+.levels{display:flex;gap:7px;justify-content:center;margin:12px}.levels button{padding:8px 12px;font-size:13px}.levels button.cur{outline:3px solid #fbcfe8}
+.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.ring{fill:none;stroke:#22c55e;stroke-width:6;stroke-linecap:round;stroke-dasharray:290;stroke-dashoffset:290;animation:draw .55s forwards,glow 1.4s .55s infinite}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes glow{50%{stroke:#86efac}}
+.hintring{fill:none;stroke:#ef4444;stroke-width:5;stroke-dasharray:9 7;animation:pulse .8s infinite}@keyframes pulse{50%{opacity:.2}}
+.ripple{fill:none;stroke:#fff;stroke-width:4;animation:rip .55s forwards}@keyframes rip{to{r:58;opacity:0}}
+.wrong{stroke:#ef4444;stroke-width:7;stroke-linecap:round;animation:fade 0.8s forwards}@keyframes fade{to{opacity:0}}
+.pop{animation:pop .45s cubic-bezier(.2,2,.4,1)}@keyframes pop{50%{transform:scale(1.06)}}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:20}.confetti i{position:absolute;top:-20px;width:10px;height:16px;animation:fall 2.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
+footer{text-align:center;color:#a1a1aa;font-size:13px;margin-top:16px}
+</style></head><body><div class="wrap">
+<header><h1>🔎 嘉欣搵不同</h1><p class="sub">眼力大挑戰！撳中任何一邊都得，連續搵到有連擊加分 ✨</p></header>
+<div class="levels" id="levels"></div>
+<div class="hud">
+<span class="pill" id="levelPill"></span><span class="pill">⏱ <span id="time">0.0</span>s</span>
+<span class="pill">🎯 <span id="foundN">0</span>/<span id="totalN">5</span></span>
+<span class="pill">❌ <span id="miss">0</span></span><span class="pill">🔥 連擊 <span id="combo">0</span></span>
+<span class="pill">⭐ <span id="score">0</span></span><span class="pill">🏆 最佳 <span id="best">0</span></span>
+</div>
+<div class="progress"><i id="prog"></i></div>
+<div class="boards" id="boards">
+<div class="card"><h2>原圖 <span>睇清楚啲</span></h2><div id="left"></div></div>
+<div class="card"><h2>搵不同 <span>邊度唔同咗？</span></h2><div id="right"></div></div>
+</div>
+<div class="msg" id="msg"></div>
+<div class="controls">
+<button id="hintBtn" class="secondary">💡 提示 -30分</button>
+<button id="soundBtn" class="secondary">🔊 音效開</button>
+<button id="restartBtn" class="secondary">↻ 重玩呢關</button>
+<button id="nextBtn" style="display:none">下一關 →</button>
+</div>
+<footer>5 levels · mouse / touch / keyboard (1-5 level, H hint, R restart, N next, M sound) · works offline, no downloads</footer></div>
+<script>
+const LEVELS=[
+{name:"茶餐廳早餐",sky:["#fde68a","#fff7ed"],ground:"#fda4af",diffs:5,hit:50,items:[["☀️",62,66,50],["☁️",190,58,48],["☁️",325,72,44],["🏠",200,190,104],["🌳",62,205,76],["🌳",340,205,72],["🍞",72,322,54],["🥛",150,338,50],["🧋",238,330,54],["🍰",330,330,52],["🌸",112,262,42],["🐱",292,262,50],["🦋",150,130,38],["⭐",268,128,34]]},
+{name:"海邊下午",sky:["#7dd3fc","#e0f2fe"],ground:"#fde68a",diffs:5,hit:47,items:[["☀️",62,66,52],["☁️",200,60,48],["🕊️",322,82,42],["⛵",112,205,78],["🚤",278,218,66],["🌴",350,250,82],["🌴",48,258,72],["🦀",76,342,52],["🐚",158,356,46],["⭐",238,348,44],["🍦",322,348,50],["🐠",196,282,44],["🦋",150,132,36],["🌸",292,142,38]]},
+{name:"夜市燈籠",sky:["#312e81","#7c3aed"],ground:"#7c2d12",diffs:6,hit:44,items:[["🌙",338,64,50],["⭐",62,62,36],["⭐",150,92,30],["⭐",242,58,34],["🏮",66,168,58],["🏮",150,142,62],["🏮",238,166,58],["🏮",330,140,60],["🍡",72,330,54],["🧋",150,342,54],["🍜",238,334,54],["🍧",330,340,52],["🐱",112,258,44],["🎈",292,256,48]]},
+{name:"公園野餐",sky:["#86efac","#ecfccb"],ground:"#4ade80",diffs:7,hit:42,items:[["☀️",200,62,50],["☁️",72,70,44],["☁️",330,72,44],["🌳",62,205,92],["🌳",200,178,84],["🌳",340,205,88],["🧺",200,338,66],["🍎",104,350,46],["🍓",152,316,40],["🥪",252,350,48],["🌻",330,346,50],["🦋",118,142,40],["🐝",282,140,38],["🐰",66,330,48]]},
+{name:"嘉欣房間",sky:["#fbcfe8","#fff1f2"],ground:"#f9a8d4",diffs:7,hit:40,items:[["🖼️",118,112,70],["🖼️",282,108,64],["💡",348,196,50],["🌸",52,196,48],["🧸",72,330,64],["📚",158,344,58],["🐰",238,338,56],["🎸",330,330,58],["⭐",200,190,40],["🎈",112,252,46],["🧋",292,258,48],["🦋",200,118,36],["🌙",52,72,40],["☀️",348,66,42]]}
+];
+// deterministic diffs per level: [itemIndex,type,value]
+const DIFFS=[
+[[0,"resize",34],[6,"swap","🥐"],[7,"swap","🍵"],[10,"remove"],[11,"move",-34,16]],
+[[3,"move",38,0],[7,"swap","🐙"],[8,"remove"],[9,"resize",30],[12,"move",30,22]],
+[[0,"swap","⭐"],[4,"resize",40],[6,"remove"],[8,"move",32,-12],[9,"swap","🍵"],[13,"resize",32]],
+[[2,"resize",30],[6,"swap","🎒"],[7,"swap","🍏"],[9,"remove"],[11,"move",-36,24],[12,"swap","🦋"],[13,"move",34,0]],
+[[0,"swap","🌙"],[4,"move",36,0],[5,"swap","📖"],[7,"resize",40],[9,"remove"],[10,"swap","🥛"],[12,"swap","⭐"]]
+];
+let level=0,found=new Set(),misses=0,score=0,combo=0,start=Date.now(),timer=null,finished=false,sound=true,marks=[];
+let best=0;try{best=+localStorage.getItem("jiaxin-spot-best")||0}catch(e){}
+const $=id=>document.getElementById(id);
+function beep(f,d=.12,type="sine"){if(!sound)return;try{const C=beep.c||(beep.c=new(window.AudioContext||webkitAudioContext)());const o=C.createOscillator(),g=C.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,C.currentTime);g.gain.exponentialRampToValueAtTime(.001,C.currentTime+d);o.connect(g).connect(C.destination);o.start();o.stop(C.currentTime+d)}catch(e){}}
+function board(side){
+ const L=LEVELS[level];let items=L.items.map(a=>[...a]);
+ if(side==="right")DIFFS[level].forEach(([i,t,v,w])=>{const it=items[i];if(t==="remove")items[i]=null;if(t==="swap")it[0]=v;if(t==="resize")it[3]=v;if(t==="move"){it[1]+=v;it[2]+=w}});
+ let s=`<svg viewBox="0 0 400 400" data-side="${side}" aria-label="${L.name}"><defs><linearGradient id="g${side}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${L.sky[0]}"/><stop offset="1" stop-color="${L.sky[1]}"/></linearGradient></defs>`;
+ s+=`<rect width="400" height="400" fill="url(#g${side})"/><ellipse cx="70" cy="330" rx="150" ry="95" fill="${L.ground}" opacity=".55"/><ellipse cx="340" cy="345" rx="150" ry="90" fill="${L.ground}" opacity=".75"/><rect y="318" width="400" height="82" fill="${L.ground}" opacity=".45"/>`;
+ for(let i=0;i<18;i++){const x=(i*67+23)%400,y=292+(i*29)%92;s+=`<circle cx="${x}" cy="${y}" r="${3+(i%3)}" fill="#fff" opacity=".35"/>`}
+ items.forEach(it=>{if(!it)return;const[e,x,y,z]=it;s+=`<circle cx="${x}" cy="${y+4}" r="${z*.58}" fill="#fff" opacity=".30"/><text x="${x}" y="${y}" font-size="${z}" text-anchor="middle" dominant-baseline="central">${e}</text>`});
+ found.forEach(k=>{const[i,t,v,w]=DIFFS[level][k],o=L.items[i];let x=o[1],y=o[2];if(side==="right"&&t==="move"){x+=v;y+=w}s+=`<circle class="ring" cx="${x}" cy="${y}" r="44"/>`});
+ marks.filter(m=>m.side===side).forEach(m=>{s+=m.ok?`<circle class="ripple" cx="${m.x}" cy="${m.y}" r="12"/>`:`<path class="wrong" d="M${m.x-14} ${m.y-14} L${m.x+14} ${m.y+14} M${m.x+14} ${m.y-14} L${m.x-14} ${m.y+14}"/>`});
+ s+=`<g class="hintlayer"></g></svg>`;return s;
+}
+function render(){
+ $("left").innerHTML=board("left");$("right").innerHTML=board("right");
+ $("levelPill").textContent=`第 ${level+1}/5 關 · ${LEVELS[level].name}`;
+ $("foundN").textContent=found.size;$("totalN").textContent=DIFFS[level].length;
+ $("miss").textContent=misses;$("combo").textContent=combo;$("score").textContent=score;$("best").textContent=best;
+ $("prog").style.width=(found.size/DIFFS[level].length*100)+"%";
+ $("levels").innerHTML=LEVELS.map((l,i)=>`<button class="secondary ${i===level?'cur':''}" data-lv="${i}">${i+1}. ${l.name}</button>`).join("");
+ document.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{level=+b.dataset.lv;startLevel(true)});
+ document.querySelectorAll("svg").forEach(s=>s.addEventListener("pointerdown",onTap));
+}
+function onTap(ev){
+ if(finished)return;ev.preventDefault();
+ const svg=ev.currentTarget,r=svg.getBoundingClientRect(),side=svg.dataset.side;
+ const x=(ev.clientX-r.left)/r.width*400,y=(ev.clientY-r.top)/r.height*400;
+ let hit=-1,bestD=1e9;
+ DIFFS[level].forEach(([i,t,v,w],k)=>{if(found.has(k))return;const o=LEVELS[level].items[i];const pts=[[o[1],o[2]]];if(t==="move")pts.push([o[1]+v,o[2]+w]);pts.forEach(p=>{const d=Math.hypot(x-p[0],y-p[1]);if(d<LEVELS[level].hit&&d<bestD){bestD=d;hit=k}})});
+ if(hit>=0){found.add(hit);combo++;const gain=100+(combo-1)*25;score+=gain;marks.push({side,x,y,ok:true});
+  $("msg").textContent=[`叻女！+${gain}分 🎉`,`好眼力！連擊 x${combo} 👀`,`就係嗰度！+${gain} ✨`,`勁呀！🔥`,`搵到啦！🌸`][hit%5];beep(660+combo*70,.14,"triangle");
+  if(navigator.vibrate)navigator.vibrate(35);
+  if(found.size===DIFFS[level].length)complete();
+ }else{misses++;combo=0;score=Math.max(0,score-15);marks.push({side,x,y,ok:false});$("msg").textContent="唔係嗰度呀，連擊斷咗 😤 再睇清楚啲";beep(180,.16,"sawtooth");if(navigator.vibrate)navigator.vibrate([30,40,30]);
+  $("boards").classList.remove("shake");void $("boards").offsetWidth;$("boards").classList.add("shake");}
+ render();setTimeout(()=>{marks=[];if(!finished)render()},750);
+}
+function confetti(){const c=document.createElement("div");c.className="confetti";const cols=["#ec4899","#f59e0b","#22c55e","#38bdf8","#a78bfa"];for(let i=0;i<70;i++){const e=document.createElement("i");e.style.left=Math.random()*100+"%";e.style.background=cols[i%5];e.style.animationDelay=(Math.random()*.5)+"s";e.style.transform=`rotate(${Math.random()*360}deg)`;c.appendChild(e)}document.body.appendChild(c);setTimeout(()=>c.remove(),3200)}
+function complete(){
+ finished=true;clearInterval(timer);const secs=(Date.now()-start)/1000;
+ const bonus=Math.max(0,Math.round(350-secs*3-misses*25));score+=bonus;
+ if(score>best){best=score;try{localStorage.setItem("jiaxin-spot-best",best)}catch(e){}}
+ const stars=misses===0&&secs<45?"⭐⭐⭐":misses<=3?"⭐⭐":"⭐";
+ $("msg").textContent=level===4?`🏆 全部過晒 ${stars} 用咗 ${secs.toFixed(1)} 秒，總分 ${score}，你好勁呀！`:`🎉 過關 ${stars} 用咗 ${secs.toFixed(1)} 秒，時間獎勵 +${bonus} 分`;
+ $("nextBtn").style.display=level===4?"none":"";$("nextBtn").textContent="下一關 →";
+ confetti();[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.22,"triangle"),i*130));
+ $("boards").classList.add("pop");
+}
+function startLevel(keep){
+ found=new Set();misses=0;combo=0;finished=false;marks=[];start=Date.now();if(!keep)score=0;
+ $("nextBtn").style.display="none";$("boards").classList.remove("pop");
+ $("msg").textContent=`第 ${level+1} 關「${LEVELS[level].name}」搵 ${DIFFS[level].length} 個不同，加油傑哥！💪`;
+ clearInterval(timer);timer=setInterval(()=>$("time").textContent=((Date.now()-start)/1000).toFixed(1),100);$("time").textContent="0.0";render();
+}
+$("hintBtn").onclick=()=>{if(finished)return;const k=DIFFS[level].findIndex((_,i)=>!found.has(i));if(k<0)return;score=Math.max(0,score-30);combo=0;const o=LEVELS[level].items[DIFFS[level][k][0]];
+ document.querySelectorAll(".hintlayer").forEach(g=>g.innerHTML=`<circle class="hintring" cx="${o[1]}" cy="${o[2]}" r="46"/>`);
+ $("msg").textContent="紅圈嗰度有不同，睇到未？💡";$("score").textContent=score;$("combo").textContent=0;beep(880,.12);setTimeout(render,1700)};
+$("soundBtn").onclick=e=>{sound=!sound;e.target.textContent=sound?"🔊 音效開":"🔇 音效關";if(sound)beep(660)};
+$("restartBtn").onclick=()=>startLevel(true);
+$("nextBtn").onclick=()=>{if(level<4){level++;startLevel(true)}};
+
+document.addEventListener("keydown",e=>{
+ if(e.key>="1"&&e.key<="5"){level=+e.key-1;startLevel(true)}
+ else if(e.key==="h"||e.key==="H")$("hintBtn").click();
+ else if(e.key==="r"||e.key==="R")startLevel(true);
+ else if((e.key==="n"||e.key==="N"||e.key==="Enter")&&finished&&level<4){level++;startLevel(true)}
+ else if(e.key==="m"||e.key==="M")$("soundBtn").click();
+});
+startLevel(false);
+</script></body></html>
